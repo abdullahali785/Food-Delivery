@@ -17,6 +17,7 @@ from delivery.repositories.orders import OrderRepository
 from delivery.repositories.payments import PaymentRepository
 from delivery.repositories.restaurants import RestaurantRepository
 from delivery.services.dispatch import DispatchService
+from delivery.services.loyalty import LoyaltyService
 from delivery.services.menus import MenuService
 from delivery.services.notifications import Notifier
 from delivery.services.ordering import OrderService
@@ -52,7 +53,9 @@ def build_app(settings: Optional[Settings] = None, db: Optional[Database] = None
     pricing = PricingService(settings)
     payments = PaymentService(gateway, PaymentRepository(db))
     dispatch = DispatchService(couriers, orders_repo, restaurants, notifier)
-    orders = OrderService(settings, orders_repo, customers, restaurants, pricing, payments, dispatch, notifier)
+    loyalty = LoyaltyService(db, sms)
+    orders = OrderService(settings, orders_repo, customers, restaurants, pricing, payments, dispatch, notifier,
+                          loyalty)
 
     order_api = OrderHandlers(orders)
     restaurant_api = RestaurantHandlers(restaurants, MenuService(restaurants))
