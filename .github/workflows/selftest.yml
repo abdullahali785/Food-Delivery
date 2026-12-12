@@ -1,0 +1,33 @@
+# TEMPORARY test: can one workflow start itself (workflow_run on its own name)? Deleted after the test.
+name: SelfTest
+on:
+  pull_request:
+    types: [opened]
+  workflow_run:
+    workflows: [SelfTest]
+    types: [completed]
+permissions: {}
+jobs:
+  stage1:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - run: echo "STAGE1 pr=${{ github.event.number }} head=${{ github.event.pull_request.head.sha }}"
+      - id: idx
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .architecture-review-index
+          key: architecture-review-index-v3-none
+          restore-keys: architecture-review-index-v3-
+          lookup-only: true
+      - run: echo "STAGE1 index cache seen from PR run = '${{ steps.idx.outputs.cache-matched-key }}'"
+  stage2:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - run: echo "STAGE2 started by run ${{ github.event.workflow_run.id }} (event ${{ github.event.workflow_run.event }}) secret_present=${{ secrets.AI_API_KEY != '' }}"
