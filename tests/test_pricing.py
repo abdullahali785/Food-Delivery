@@ -25,10 +25,14 @@ class PricingTest(unittest.TestCase):
         self.assertEqual(self.pricing.delivery_fee(Money.of("20.00"), 2.0), Money.of("3.69"))
 
     def test_quote_adds_up(self):
-        q = self.pricing.quote(lines("10.00", "5.00"), 1.0, "WELCOME10")
+        q = self.pricing.quote(lines("10.00", "5.00"), 1.0, "IL", "WELCOME10")
         self.assertEqual(q.subtotal, Money.of("15.00"))
         self.assertEqual(q.discount, Money.of("1.50"))
         self.assertEqual(q.total, q.subtotal - q.discount + q.delivery_fee + q.service_fee + q.tax)
+
+    def test_chicago_tax(self):
+        q = self.pricing.quote(lines("20.00"), 1.0, "IL-CHI")
+        self.assertEqual(q.tax, Money.of("2.15"))
 
 
 if __name__ == "__main__":

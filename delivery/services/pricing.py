@@ -12,6 +12,14 @@ PROMO_CODES = {
 }
 MAX_PROMO_DISCOUNT = Money.of("15.00")
 
+# combined state + city sales tax where we deliver
+REGION_TAX_RATES = {
+    "IL-CHI": Decimal("0.1025"),
+    "IL": Decimal("0.0625"),
+    "IN": Decimal("0.07"),
+    "WI": Decimal("0.05"),
+}
+
 
 class PricingService:
     def __init__(self, settings: Settings):
@@ -38,13 +46,14 @@ class PricingService:
     def service_fee(self, subtotal: Money) -> Money:
         return subtotal.times(self.settings.service_fee_rate)
 
-    def tax(self, taxable: Money) -> Money:
-        return taxable.times(self.settings.tax_rate)
+    def tax(self, taxable: Money, region=None) -> Money:
+        rate = REGION_TAX_RATES.get(region, self.settings.tax_rate)
+        return taxable.times(rate)
 
-    def quote(self, lines: list[OrderLine], distance_km: float, promo_code=None) -> Quote:
+    def quote(self, lines: list[OrderLine], distance_km: float, region: str, promo_code=None) -> Quote:
         subtotal = self.subtotal(lines)
         discount = self.promo_discount(subtotal, promo_code)
         delivery = self.delivery_fee(subtotal, distance_km)
         service = self.service_fee(subtotal)
-        tax = self.tax(subtotal - discount + service)
+        tax = self.tax(subtotal - discount + service, region)
         return Quote(subtotal, discount, delivery, service, tax)

@@ -16,7 +16,14 @@ def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     return 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(a))
 
 
-def eta_minutes(distance_km: float, vehicle: str) -> int:
-    """Minutes to travel distance_km by vehicle, at least 1."""
+# rush hours slow cars and scooters down; bikes mostly keep their pace
+RUSH_HOURS = {7, 8, 9, 16, 17, 18}
+RUSH_SLOWDOWN = {"bike": 1.05, "scooter": 1.3, "car": 1.6}
+
+
+def eta_minutes(distance_km: float, vehicle: str, hour: int) -> int:
+    """Minutes to travel distance_km by vehicle at the given hour of the day (0-23), at least 1."""
     speed = SPEED_KMH.get(vehicle, SPEED_KMH["bike"])
+    if hour in RUSH_HOURS:
+        speed /= RUSH_SLOWDOWN.get(vehicle, 1.0)
     return max(1, round(distance_km / speed * 60))

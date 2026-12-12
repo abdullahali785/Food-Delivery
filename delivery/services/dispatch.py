@@ -1,13 +1,15 @@
 """Matching ready orders with the nearest free courier."""
 import math
+from datetime import datetime, timedelta, timezone
 
 from delivery.domain.errors import NoCourierAvailable
 from delivery.domain.geo import eta_minutes
-from delivery.domain.models import Courier, Customer, Order, Restaurant
+from delivery.domain.models import Courier, Customer, Order, OrderStatus, Restaurant
 from delivery.repositories.couriers import CourierRepository
 from delivery.repositories.orders import OrderRepository
 from delivery.repositories.restaurants import RestaurantRepository
 from delivery.services.notifications import Notifier
+import delivery.services.ordering as ordering
 
 
 class DispatchService:
@@ -39,6 +41,24 @@ class DispatchService:
         self.couriers.set_current_order(courier.id, order.id)
         self.notifier.courier_assigned(courier, order, restaurant)
         return courier
+
+    def stale_ready_orders(self, now=None) -> list[Order]:
+        """Ready orders still waiting for a courier after the ordering timeout."""
+        now = now or datetime.now(timezone.utc)
+        cutoff = now - timedelta(minutes=ordering.READY_TIMEOUT_MINUTES)
+        return [o for o in self.orders.active()
+                if o.status == OrderStatus.READY and o.courier_id is None and o.created_at < cutoff]
+
+    def retry_stale(self, now=None) -> list[int]:
+        """Try again to find couriers for orders that waited too long; returns the ids assigned."""
+        assigned = []
+        for order in self.stale_ready_orders(now):
+            try:
+                self.assign(order)
+                assigned.append(order.id)
+            except NoCourierAvailable:
+                break
+        return assigned
 
     def release(self, courier_id: int) -> None:
         self.couriers.set_current_order(courier_id, None)

@@ -16,6 +16,10 @@ class DispatchTest(unittest.TestCase):
         # Chicago Loop to O'Hare is about 25 km
         self.assertAlmostEqual(haversine_km(41.8781, -87.6298, 41.9742, -87.9073), 25.4, delta=0.5)
 
+    def test_rush_hour_is_slower_by_car(self):
+        from delivery.domain.geo import eta_minutes
+        self.assertGreater(eta_minutes(5.0, "car", 17), eta_minutes(5.0, "car", 14))
+
 
 if __name__ == "__main__":
     unittest.main()
