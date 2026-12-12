@@ -63,6 +63,12 @@ CREATE TABLE IF NOT EXISTS payments (
     status TEXT NOT NULL,
     provider_ref TEXT
 );
+CREATE TABLE IF NOT EXISTS loyalty_ledger (
+    id INTEGER PRIMARY KEY,
+    customer_id INTEGER NOT NULL REFERENCES customers(id),
+    order_id INTEGER REFERENCES orders(id),
+    points INTEGER NOT NULL
+);
 """
 
 

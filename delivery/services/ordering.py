@@ -9,6 +9,7 @@ from delivery.repositories.customers import CustomerRepository
 from delivery.repositories.orders import OrderRepository
 from delivery.repositories.restaurants import RestaurantRepository
 from delivery.services.dispatch import DispatchService
+from delivery.services.loyalty import LoyaltyService
 from delivery.services.notifications import Notifier
 from delivery.services.payments import PaymentService
 from delivery.services.pricing import PricingService
@@ -21,7 +22,7 @@ MAX_QUANTITY = 20
 class OrderService:
     def __init__(self, settings: Settings, orders: OrderRepository, customers: CustomerRepository,
                  restaurants: RestaurantRepository, pricing: PricingService, payments: PaymentService,
-                 dispatch: DispatchService, notifier: Notifier):
+                 dispatch: DispatchService, notifier: Notifier, loyalty: LoyaltyService = None):
         self.settings = settings
         self.orders = orders
         self.customers = customers
@@ -30,6 +31,7 @@ class OrderService:
         self.payments = payments
         self.dispatch = dispatch
         self.notifier = notifier
+        self.loyalty = loyalty
 
     def get(self, order_id: int) -> Order:
         return self.orders.get(order_id)
@@ -71,7 +73,10 @@ class OrderService:
             self.payments.charge(order, quote.total)
         except Exception:
             logger.warning("payment failed for order %s", order.id)
-        self.notifier.order_update(customer, order, f"Order #{order.id} placed: {quote.total}")
+        message = f"Order #{order.id} placed: {quote.total}"
+        if self.loyalty:
+            message += f" (you'll earn {self.loyalty.points_for(order)} points)"
+        self.notifier.order_update(customer, order, message)
         return order
 
     def _move(self, order_id: int, status: OrderStatus) -> Order:
@@ -105,7 +110,8 @@ class OrderService:
         if order.courier_id:
             self.dispatch.release(order.courier_id)
         customer = self.customers.get(order.customer_id)
-        self.notifier.order_update(customer, order, f"Order #{order.id} delivered. Enjoy!")
+        earned = self.loyalty.earn(order) if self.loyalty else 0
+        self.notifier.order_update(customer, order, f"Order #{order.id} delivered. Enjoy! +{earned} points")
         return order
 
     def cancel(self, order_id: int) -> Order:
