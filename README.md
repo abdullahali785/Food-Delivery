@@ -30,3 +30,4 @@ python -m unittest discover -s tests -t .
 This is a demo project for [ArchReview](https://github.com/abdullahali785/archreview), an AI reviewer for
 architecture problems in Python pull requests. Some design problems in it are intentional; the pull requests
 show what ArchReview says about them.
+
