@@ -2,7 +2,7 @@
 name: SelfTest
 on:
   pull_request:
-    types: [opened]
+    types: [opened, reopened]
   workflow_run:
     workflows: [ArchReview]
     types: [completed]
