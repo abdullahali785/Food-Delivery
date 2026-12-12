@@ -1,0 +1,17 @@
+# Checked by ArchReview on every pull request.
+layers:              # top to bottom: a layer may import only layers below it
+  - delivery.api
+  - delivery.services
+  - delivery.repositories
+  - delivery.db
+
+forbidden:
+  - from: delivery.api
+    import: delivery.db
+    why: "Handlers go through a service or repository, never the database"
+  - from: delivery.api
+    import: sqlite3
+    why: "No raw SQL in handlers"
+  - from: delivery.domain
+    import: delivery.db
+    why: "Domain types stay free of storage"
