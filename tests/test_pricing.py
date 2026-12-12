@@ -30,6 +30,19 @@ class PricingTest(unittest.TestCase):
         self.assertEqual(q.discount, Money.of("1.50"))
         self.assertEqual(q.total, q.subtotal - q.discount + q.delivery_fee + q.service_fee + q.tax)
 
+    def test_tip_is_added_but_not_taxed(self):
+        without = self.pricing.quote(lines("20.00"), 1.0)
+        with_tip = self.pricing.quote(lines("20.00"), 1.0, tip=Money.of("4.00"))
+        self.assertEqual(with_tip.tax, without.tax)
+        self.assertEqual(with_tip.total - without.total, Money.of("4.00"))
+
+    def test_bad_tips_are_refused(self):
+        from delivery.domain.errors import InvalidOrder
+        with self.assertRaises(InvalidOrder):
+            self.pricing.quote(lines("20.00"), 1.0, tip=Money(-1))
+        with self.assertRaises(InvalidOrder):
+            self.pricing.quote(lines("20.00"), 1.0, tip=Money.of("200"))
+
 
 if __name__ == "__main__":
     unittest.main()

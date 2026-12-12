@@ -2,6 +2,7 @@
 from decimal import Decimal
 
 from delivery.config import Settings
+from delivery.domain.errors import InvalidOrder
 from delivery.domain.models import OrderLine, Quote
 from delivery.domain.money import Money, total
 
@@ -41,10 +42,20 @@ class PricingService:
     def tax(self, taxable: Money) -> Money:
         return taxable.times(self.settings.tax_rate)
 
-    def quote(self, lines: list[OrderLine], distance_km: float, promo_code=None) -> Quote:
+    def tip(self, subtotal: Money, tip=None) -> Money:
+        """The courier's tip. Not taxed. More than the subtotal is almost always a typo, so it's refused."""
+        if tip is None:
+            return Money.zero()
+        if tip.cents < 0:
+            raise InvalidOrder("a tip can't be negative")
+        if tip > subtotal:
+            raise InvalidOrder("the tip is larger than the order; please check the amount")
+        return tip
+
+    def quote(self, lines: list[OrderLine], distance_km: float, promo_code=None, tip=None) -> Quote:
         subtotal = self.subtotal(lines)
         discount = self.promo_discount(subtotal, promo_code)
         delivery = self.delivery_fee(subtotal, distance_km)
         service = self.service_fee(subtotal)
         tax = self.tax(subtotal - discount + service)
-        return Quote(subtotal, discount, delivery, service, tax)
+        return Quote(subtotal, discount, delivery, service, tax, self.tip(subtotal, tip))

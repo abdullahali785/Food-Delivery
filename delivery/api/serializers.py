@@ -20,7 +20,7 @@ def order_json(order: Order) -> dict:
         q = order.quote
         body["totals"] = {"subtotal": money(q.subtotal), "discount": money(q.discount),
                           "delivery_fee": money(q.delivery_fee), "service_fee": money(q.service_fee),
-                          "tax": money(q.tax), "total": money(q.total)}
+                          "tax": money(q.tax), "tip": money(q.tip), "total": money(q.total)}
     return body
 
 

@@ -13,6 +13,14 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(status, 201)
         self.assertEqual(body["totals"]["subtotal"]["display"], "$27.00")
 
+    def test_tip_round_trips(self):
+        status, body = self.routes["POST /orders"]({"customer_id": 1, "restaurant_id": 2, "tip": "3.50",
+                                                    "items": [{"item_id": 4, "quantity": 1}]})
+        self.assertEqual(status, 201)
+        self.assertEqual(body["totals"]["tip"]["display"], "$3.50")
+        status, again = self.routes["GET /orders/{id}"](body["id"])
+        self.assertEqual(again["totals"]["total"], body["totals"]["total"])
+
     def test_missing_field_is_400(self):
         status, body = self.routes["POST /orders"]({"customer_id": 1})
         self.assertEqual(status, 400)
