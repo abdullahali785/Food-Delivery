@@ -17,7 +17,7 @@ class OrderRepository(Repository):
         quote = None
         if row["subtotal_cents"] is not None:
             quote = Quote(Money(row["subtotal_cents"]), Money(row["discount_cents"]), Money(row["delivery_fee_cents"]),
-                          Money(row["service_fee_cents"]), Money(row["tax_cents"]))
+                          Money(row["service_fee_cents"]), Money(row["tax_cents"]), Money(row["tip_cents"]))
         return Order(row["id"], row["customer_id"], row["restaurant_id"], self._lines(row["id"]),
                      OrderStatus(row["status"]), row["promo_code"], row["courier_id"], quote,
                      datetime.fromisoformat(row["created_at"]))
@@ -27,10 +27,11 @@ class OrderRepository(Repository):
         with self.db.transaction() as conn:
             cur = conn.execute(
                 "INSERT INTO orders (customer_id, restaurant_id, status, promo_code, subtotal_cents, discount_cents,"
-                " delivery_fee_cents, service_fee_cents, tax_cents, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " delivery_fee_cents, service_fee_cents, tax_cents, tip_cents, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (order.customer_id, order.restaurant_id, order.status.value, order.promo_code,
                  q.subtotal.cents, q.discount.cents, q.delivery_fee.cents, q.service_fee.cents, q.tax.cents,
-                 order.created_at.isoformat()),
+                 q.tip.cents, order.created_at.isoformat()),
             )
             order.id = cur.lastrowid
             conn.executemany(
@@ -59,7 +60,7 @@ class OrderRepository(Repository):
     def refresh_totals(self, order_id: int, pricing: PricingService, distance_km: float) -> Quote:
         """Recompute and store an order's totals, e.g. after a line was removed."""
         order = self.get(order_id)
-        quote = pricing.quote(order.lines, distance_km, order.promo_code)
+        quote = pricing.quote(order.lines, distance_km, order.promo_code, order.quote.tip if order.quote else None)
         self.db.execute(
             "UPDATE orders SET subtotal_cents = ?, discount_cents = ?, delivery_fee_cents = ?, service_fee_cents = ?,"
             " tax_cents = ? WHERE id = ?",

@@ -52,7 +52,7 @@ class OrderService:
         return lines
 
     def place_order(self, customer_id: int, restaurant_id: int, items: list[tuple[int, int]],
-                    promo_code=None) -> Order:
+                    promo_code=None, tip=None) -> Order:
         customer = self.customers.get(customer_id)
         restaurant = self.restaurants.get(restaurant_id)
         if not restaurant.is_open:
@@ -64,7 +64,7 @@ class OrderService:
         distance = haversine_km(restaurant.lat, restaurant.lng, customer.lat, customer.lng)
         if distance > self.settings.max_delivery_km:
             raise InvalidOrder("this address is outside the delivery area")
-        quote = self.pricing.quote(lines, distance, promo_code)
+        quote = self.pricing.quote(lines, distance, promo_code, tip)
 
         order = self.orders.add(Order(None, customer.id, restaurant.id, lines, promo_code=promo_code, quote=quote))
         try:

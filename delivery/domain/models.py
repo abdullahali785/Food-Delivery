@@ -78,10 +78,11 @@ class Quote:
     delivery_fee: Money
     service_fee: Money
     tax: Money
+    tip: Money = Money(0)
 
     @property
     def total(self) -> Money:
-        return total([self.subtotal, self.delivery_fee, self.service_fee, self.tax]) - self.discount
+        return total([self.subtotal, self.delivery_fee, self.service_fee, self.tax, self.tip]) - self.discount
 
 
 @dataclass

@@ -1,6 +1,7 @@
 """Order endpoints for the customer app and the restaurant tablet."""
 from delivery.api.http import Response, handler, ok, require
 from delivery.api.serializers import order_json
+from delivery.domain.money import Money
 from delivery.services.ordering import OrderService
 
 
@@ -12,7 +13,8 @@ class OrderHandlers:
     def place(self, body: dict) -> Response:
         customer_id, restaurant_id, items = require(body, "customer_id", "restaurant_id", "items")
         pairs = [(int(i["item_id"]), int(i.get("quantity", 1))) for i in items]
-        order = self.service.place_order(int(customer_id), int(restaurant_id), pairs, body.get("promo_code"))
+        tip = Money.of(body["tip"]) if body.get("tip") is not None else None
+        order = self.service.place_order(int(customer_id), int(restaurant_id), pairs, body.get("promo_code"), tip)
         return ok(order_json(order), 201)
 
     @handler

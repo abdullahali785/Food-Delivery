@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS orders (
     delivery_fee_cents INTEGER,
     service_fee_cents INTEGER,
     tax_cents INTEGER,
+    tip_cents INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS order_lines (
