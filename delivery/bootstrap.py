@@ -54,7 +54,7 @@ def build_app(settings: Optional[Settings] = None, db: Optional[Database] = None
     dispatch = DispatchService(couriers, orders_repo, restaurants, notifier)
     orders = OrderService(settings, orders_repo, customers, restaurants, pricing, payments, dispatch, notifier)
 
-    order_api = OrderHandlers(orders)
+    order_api = OrderHandlers(orders, settings.db_path)
     restaurant_api = RestaurantHandlers(restaurants, MenuService(restaurants))
     courier_api = CourierHandlers(couriers, orders)
     routes = {
@@ -65,6 +65,7 @@ def build_app(settings: Optional[Settings] = None, db: Optional[Database] = None
         "POST /orders/{id}/ready": order_api.ready,
         "POST /orders/{id}/delivered": order_api.delivered,
         "POST /orders/{id}/cancel": order_api.cancel,
+        "POST /orders/{id}/refund-line": order_api.refund_line,
         "GET /restaurants": restaurant_api.list_open,
         "GET /restaurants/{id}/menu": restaurant_api.menu,
         "POST /menu-items/{id}/sold-out": restaurant_api.sold_out,

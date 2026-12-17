@@ -16,6 +16,7 @@ from delivery.services.pricing import PricingService
 logger = logging.getLogger(__name__)
 
 MAX_QUANTITY = 20
+READY_TIMEOUT_MINUTES = 10      # a ready order with no courier after this long gets escalated
 
 
 class OrderService:
